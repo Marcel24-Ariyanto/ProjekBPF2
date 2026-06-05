@@ -1,10 +1,24 @@
 import React from 'react';
 
-export default function ReservationTable() {
-    const dummyData = [
-        { id: 1, tgl: 'Kamis, 21 Jan 2026', lap: 'Lapangan A', jam: '18:00 - 20:00', cust: 'Nama Shmtin', status: 'Tersedia' },
-        { id: 2, tgl: 'Kamis, 21 Jan 2026', lap: 'Lapangan B', jam: '19:00 - 21:00', cust: 'Budi Santoso', status: 'Tersedia' },
-    ];
+export default function ReservationTable({ data = [], loading }) {
+    // Fungsi pembantu untuk mengonfigurasi variasi warna badge status
+    const getStatusStyle = (status) => {
+        switch (String(status).toLowerCase()) {
+            case 'disetujui':
+            case 'tersedia':
+            case 'success':
+                return 'bg-green-100 text-green-700';
+            case 'pending':
+            case 'proses':
+            case 'diproses':
+                return 'bg-amber-100 text-amber-700';
+            case 'dibatalkan':
+            case 'ditolak':
+                return 'bg-red-100 text-red-700';
+            default:
+                return 'bg-gray-100 text-gray-700';
+        }
+    };
 
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -12,7 +26,6 @@ export default function ReservationTable() {
                 <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide">Daftar Reservasi Hari Ini</h3>
             </div>
             
-            {/* Wadah scroll horizontal otomatis untuk kenyamanan tampilan Mobile */}
             <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-[600px]">
                     <thead>
@@ -25,19 +38,33 @@ export default function ReservationTable() {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 text-sm font-medium text-gray-600">
-                        {dummyData.map((row) => (
-                            <tr key={row.id} className="hover:bg-gray-50/70 transition">
-                                <td className="p-4 text-gray-400 text-xs">{row.tgl}</td>
-                                <td className="p-4 text-gray-800 font-bold">{row.lap}</td>
-                                <td className="p-4">{row.jam}</td>
-                                <td className="p-4 text-gray-700">{row.cust}</td>
-                                <td className="p-4">
-                                    <span className="bg-green-100 text-green-700 text-xs px-2.5 py-1 rounded-full font-bold">
-                                        {row.status}
-                                    </span>
+                        {loading ? (
+                            <tr>
+                                <td colSpan="5" className="p-8 text-center text-gray-400 text-xs font-semibold">
+                                    Sedang menyinkronkan data...
                                 </td>
                             </tr>
-                        ))}
+                        ) : data.length === 0 ? (
+                            <tr>
+                                <td colSpan="5" className="p-8 text-center text-gray-400 text-xs font-semibold">
+                                    Tidak ada riwayat reservasi untuk hari ini.
+                                </td>
+                            </tr>
+                        ) : (
+                            data.map((row) => (
+                                <tr key={row.id} className="hover:bg-gray-50/70 transition">
+                                    <td className="p-4 text-gray-400 text-xs">{row.tanggal_format || row.tanggal}</td>
+                                    <td className="p-4 text-gray-800 font-bold">{row.nama_lapangan}</td>
+                                    <td className="p-4">{row.jam_mulai} - {row.jam_selesai}</td>
+                                    <td className="p-4 text-gray-700">{row.nama_customer}</td>
+                                    <td className="p-4">
+                                        <span className={`text-xs px-2.5 py-1 rounded-full font-bold uppercase ${getStatusStyle(row.status)}`}>
+                                            {row.status}
+                                        </span>
+                                    </td>
+                                </tr>
+                            ))
+                        )}
                     </tbody>
                 </table>
             </div>

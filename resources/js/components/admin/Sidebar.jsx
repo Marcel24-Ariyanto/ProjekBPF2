@@ -51,6 +51,7 @@ export default function Sidebar({ isOpen, onClose }) {
     const menuItems = [
         { name: 'Dashboard', icon: '🏠', path: '/admin/dashboard' },
         { name: 'Reservasi', icon: '📅', path: '/admin/reservasi' },
+        { name: 'Lapangan', icon: '🏸', path: '/admin/lapangan' },
         { name: 'Pengguna', icon: '👥', path: '/admin/pengguna' },
         { name: 'Laporan', icon: '📄', path: '/admin/laporan' },
         { name: 'Pengaturan', icon: '⚙️', path: '/admin/pengaturan' },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export default function FormUser() {
@@ -8,7 +8,7 @@ export default function FormUser() {
     const [formData, setFormData] = useState({
         username: '',
         password: '',
-        role: 'pelanggan', // Sudah disesuaikan menjadi 'pelanggan' sesuai database Anda
+        role: 'pelanggan',
         nama_lengkap: '',
         email: '',        // opsional
         alamat: '',       // opsional
@@ -17,6 +17,15 @@ export default function FormUser() {
 
     const [loading, setLoading] = useState(false);
     const [errorValidation, setErrorValidation] = useState({}); // Menampung error validasi dari Laravel
+
+    // REVISI: Proteksi halaman, jika admin belum login / token hilang, langsung tendang balik ke login
+    useEffect(() => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            alert("Akses ditolak. Silakan login terlebih dahulu.");
+            navigate('/login');
+        }
+    }, [navigate]);
 
     // Fungsi menangani perubahan input form
     const handleChange = (e) => {
@@ -41,16 +50,32 @@ export default function FormUser() {
         setLoading(true);
         setErrorValidation({}); // Reset error lama sebelum submit
 
+        // REVISI: Ambil token dari localStorage untuk dikirim ke Header API
+        const token = localStorage.getItem('token');
+        if (!token) {
+            alert("Sesi Anda tidak valid. Silakan login kembali.");
+            navigate('/login');
+            return;
+        }
+
         try {
-            // Sesuaikan URL ini dengan alamat server Laravel / route API Anda
             const response = await fetch('http://127.0.0.1:8000/api/users', {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${token}` // REVISI: Wajib disertakan agar tidak terkena error 401
                 },
                 body: JSON.stringify(formData),
             });
+
+            // REVISI: Antisipasi jika di tengah jalan token kedaluwarsa
+            if (response.status === 401) {
+                localStorage.removeItem('token');
+                alert("Sesi Anda telah berakhir. Silakan login kembali.");
+                navigate('/login');
+                return;
+            }
 
             const result = await response.json();
 

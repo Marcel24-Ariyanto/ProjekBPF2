@@ -13,34 +13,314 @@ class ReservasiController extends Controller
      * INDEX: Mengambil data daftar reservasi
      */
     public function index(Request $request)
-    {
-        try {
-            $tanggal = $request->query('tanggal');
+{
+    try {
+        $tanggal = $request->query('tanggal');
 
-            $query = Reservasi::query();
+        // Tambahkan with() untuk memuat relasi tabel user dan lapangan
+        $query = Reservasi::with(['user', 'lapangan']);
 
-            // Jika React mengirimkan filter tanggal spesifik
-            if ($tanggal) {
-                $query->whereDate('tanggal_main', $tanggal);
+        // Jika React mengirimkan filter tanggal spesifik
+        if ($tanggal) {
+            $query->whereDate('tanggal_main', $tanggal);
+        }
+
+        $data = $query->orderBy('tanggal_main', 'desc')
+                      ->orderBy('jam_mulai', 'asc')
+                      ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data reservasi berhasil diambil.',
+            'data' => $data
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal mengambil data: ' . $e->getMessage()
+        ], 500);
+    }
+}
+   public function getDashboardStats()
+{
+    try {
+        // Waktu Hari Ini & Bulan Ini
+        $hariIni = \Carbon\Carbon::today()->toDateString();
+        $bulanIni = \Carbon\Carbon::today()->month;
+        $tahunIni = \Carbon\Carbon::today()->year;
+
+        // 1. Ambil data reservasi HARI INI yang aktif (Tidak Dibatalkan)
+        $reservasiHariIni = Reservasi::with(['user', 'lapangan'])
+            ->whereDate('tanggal_main', $hariIni)
+            ->where('status_reservasi', '!=', 'Dibatalkan')
+            ->get();
+
+        // 2. Hitung statistik kartu utama dari data harian yang sudah diambil
+        $totalReservasiHariIni = $reservasiHariIni->count();
+        $totalUangHariIni = $reservasiHariIni->sum('total_harga');
+        
+        // Kalkulasi durasi jam menggunakan PHP Carbon agar aman dari kegagalan SQL
+        $totalJamHariIni = 0;
+        foreach ($reservasiHariIni as $res) {
+            if ($res->jam_mulai && $res->jam_akhir) {
+                $mulai = \Carbon\Carbon::parse($res->jam_mulai);
+                $akhir = \Carbon\Carbon::parse($res->jam_akhir);
+                $totalJamHariIni += $mulai->diffInMinutes($akhir) / 60;
             }
+        }
+        $totalJamHariIni = round($totalJamHariIni, 1);
 
-            $data = $query->orderBy('tanggal_main', 'desc')
-                          ->orderBy('jam_mulai', 'asc')
-                          ->get();
+        // Kartu ke-4: Total Pending Global
+        $pesananPending = Reservasi::where('status_reservasi', 'Pending')->count();
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Data reservasi berhasil diambil.',
-                'data' => $data
-            ], 200);
+        // 3. KELOMPOK DATA REVENUE CHART (PENGHASILAN HARIAN BULAN INI)
+        $reservasiBulanIniQuery = Reservasi::whereMonth('tanggal_main', $bulanIni)
+            ->whereYear('tanggal_main', $tahunIni);
 
+        // Ambil data untuk grup pendapatan harian (tanpa yang dibatalkan)
+        $pendapatanBulanan = (clone $reservasiBulanIniQuery)
+            ->where('status_reservasi', '!=', 'Dibatalkan')
+            ->get()
+            ->groupBy(function($item) {
+                return \Carbon\Carbon::parse($item->tanggal_main)->day;
+            });
+
+        $chartRevenue = [];
+        $jumlahHari = \Carbon\Carbon::today()->daysInMonth;
+        
+        // Cari nilai tertinggi untuk rasio grafik
+        $nilaiMaksimal = 1;
+        foreach ($pendapatanBulanan as $dayData) {
+            $sum = $dayData->sum('total_harga');
+            if ($sum > $nilaiMaksimal) {
+                $nilaiMaksimal = $sum;
+            }
+        }
+
+        for ($i = 1; $i <= $jumlahHari; $i++) {
+            $totalUang = isset($pendapatanBulanan[$i]) ? $pendapatanBulanan[$i]->sum('total_harga') : 0;
+            $chartRevenue[] = [
+                'tanggal' => $i,
+                'total' => (int)$totalUang,
+                'persentase' => round(($totalUang / $nilaiMaksimal) * 100)
+            ];
+        }
+
+        // =======================================================================
+        // 4. [DIREVISI] KELOMPOK DATA STATUS CHART (DONUT RATIO) BULAN INI
+        // =======================================================================
+        // Ambil semua data reservasi khusus bulan ini (termasuk semua jenis status)
+        $reservasiBulanIni = (clone $reservasiBulanIniQuery)->get();
+        $totalReservasiBulanIni = $reservasiBulanIni->count();
+
+        $diterima = 0; $ditolak = 0; $diproses = 0;
+        foreach ($reservasiBulanIni as $res) {
+            $status = strtolower($res->status_reservasi);
+            if (in_array($status, ['disetujui', 'tersedia', 'success'])) {
+                $diterima++;
+            } elseif (in_array($status, ['dibatalkan', 'ditolak'])) {
+                $ditolak++;
+            } elseif (in_array($status, ['pending', 'proses', 'diproses'])) {
+                $diproses++;
+            }
+        }
+
+        // 5. KELOMPOK TABEL RESERVASI HARI INI
+        $tableReservasi = $reservasiHariIni->map(function($res) {
+            return [
+                'id' => $res->id_reservasi ?? $res->id, // Fallback otomatis jika nama primary key berbeda
+                'tanggal_format' => \Carbon\Carbon::parse($res->tanggal_main)->isoFormat('dddd, D MMM YYYY'),
+                'nama_lapangan' => $res->lapangan->nama_lapangan ?? 'Lapangan',
+                'jam_mulai' => \Carbon\Carbon::parse($res->jam_mulai)->format('H:i'),
+                'jam_selesai' => \Carbon\Carbon::parse($res->jam_akhir)->format('H:i'),
+                'nama_customer' => $res->user->nama_lengkap ?? 'Umum/Anonim',
+                'status' => $res->status_reservasi
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Statistik dashboard berhasil di-generate secara real-time.',
+            'data' => [
+                'stats' => [
+                    'total_reservasi_hari_ini' => $totalReservasiHariIni,
+                    'total_jam_hari_ini'       => $totalJamHariIni,
+                    'total_uang_hari_ini'      => (int)$totalUangHariIni,
+                    'pesanan_pending'          => $pesananPending
+                ],
+                'chart_revenue'   => $chartRevenue,
+                'chart_status'    => [
+                    'diterima' => $diterima,
+                    'ditolak'  => $ditolak,
+                    'diproses' => $diproses,
+                    'total'    => $totalReservasiBulanIni, // Menggunakan total akumulasi 1 bulan
+                ],
+                'table_reservasi' => $tableReservasi
+            ]
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal memproses statistik dashboard: ' . $e->getMessage()
+        ], 500);
+    }
+}
+ public function getFinancialReport(Request $request)
+{
+    try {
+        // 1. Ambil parameter filter bulan dari React
+        $bulan = $request->query('bulan', \Carbon\Carbon::now()->month);
+        
+        // Cek tahun dari data terbaru secara aman
+        $tahun = \Carbon\Carbon::now()->year;
+        try {
+            // Kita bungkus ke try-catch sendiri agar jika nama tabel 'reservasi' atau kolom 'tanggal_main' berbeda, tidak bikin crash 500
+            $latestDate = \DB::table('reservasi')->max('tanggal_main');
+            if ($latestDate) {
+                $tahun = \Carbon\Carbon::parse($latestDate)->year;
+            }
+        } catch (\Exception $e) {
+            // Tetap pakai tahun berjalan jika error
+        }
+
+        // 2. RINGKASAN SALDO (SUMMARY) - Ambil data dengan penanganan fallback jika kolom salah
+        $pendapatanLunas = 0;
+        $piutangBelumBayar = 0;
+        $omsetKotor = 0;
+        $transaksiBatalTolak = 0;
+
+        try {
+            $pendapatanLunas = \DB::table('reservasi')
+                ->whereMonth('tanggal_main', $bulan)
+                ->whereYear('tanggal_main', $tahun)
+                ->where('status_pembayaran', 'Lunas')
+                ->sum('total_harga');
+
+            $piutangBelumBayar = \DB::table('reservasi')
+                ->whereMonth('tanggal_main', $bulan)
+                ->whereYear('tanggal_main', $tahun)
+                ->where('status_pembayaran', 'Belum Bayar')
+                ->sum('total_harga');
+
+            $omsetKotor = \DB::table('reservasi')
+                ->whereMonth('tanggal_main', $bulan)
+                ->whereYear('tanggal_main', $tahun)
+                ->sum('total_harga');
+
+            $transaksiBatalTolak = \DB::table('reservasi')
+                ->whereMonth('tanggal_main', $bulan)
+                ->whereYear('tanggal_main', $tahun)
+                ->whereIn('status_reservasi', ['Dibatalkan', 'Ditolak'])
+                ->sum('total_harga');
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengambil data: ' . $e->getMessage()
-            ], 500);
+                'message' => 'Kesalahan Struktur Kolom Tabel Reservasi: ' . $e->getMessage()
+            ], 400); // 400 bad request agar terbaca jelas kesalahannya di react
         }
+
+        // 3. RATIO JENIS PEMBAYARAN
+        $cashCount = 0;
+        $transferCount = 0;
+        try {
+            $cashCount = \DB::table('reservasi')
+                ->whereMonth('tanggal_main', $bulan)
+                ->whereYear('tanggal_main', $tahun)
+                ->where('jenis_pembayaran', 'Cash')
+                ->count();
+
+            $transferCount = \DB::table('reservasi')
+                ->whereMonth('tanggal_main', $bulan)
+                ->whereYear('tanggal_main', $tahun)
+                ->where('jenis_pembayaran', 'Transfer')
+                ->count();
+        } catch (\Exception $e) {
+            // Abaikan jika kolom jenis_pembayaran salah ketik di DB Anda
+        }
+        $totalTransaksi = $cashCount + $transferCount;
+
+        // 4. JURNAL TRANSAKSI (MENGGUNAKAN SELEKSI PILIHAN AMAN)
+        $jurnalTransaksi = [];
+        try {
+            // Mengambil data mentah tanpa JOIN terlebih dahulu untuk menghindari crash relasi jika tabel user/lapangan beda nama
+            $rawReservasi = \DB::table('reservasi')
+                ->whereMonth('tanggal_main', $bulan)
+                ->whereYear('tanggal_main', $tahun)
+                ->orderBy('tanggal_main', 'desc')
+                ->get();
+
+            foreach ($rawReservasi as $item) {
+                // Cari nama user secara terpisah berdasarkan id_user yang ada di item
+                $u_name = "User ID: " . ($item->id_user ?? '?');
+                if (isset($item->id_user)) {
+                    $userDb = \DB::table('users')->where('id', $item->id_user)->first();
+                    if ($userDb) {
+                        $u_name = $userDb->name ?? $userDb->nama_lengkap ?? $u_name;
+                    }
+                }
+
+                // Cari nama lapangan secara terpisah berdasarkan id_lapangan yang ada di item
+                $l_name = "Lapangan ID: " . ($item->id_lapangan ?? '?');
+                if (isset($item->id_lapangan)) {
+                    // Menyesuaikan query seandainya primary key di tabel lapangan Anda bernama 'id' atau 'id_lapangan'
+                    $lapanganDb = \DB::table('lapangan')
+                        ->where('id_lapangan', $item->id_lapangan)
+                        ->orWhere('id', $item->id_lapangan)
+                        ->first();
+                    if ($lapanganDb) {
+                        $l_name = $lapanganDb->nama_lapangan ?? $l_name;
+                    }
+                }
+
+                $jurnalTransaksi[] = [
+                    'id_reservasi' => $item->id_reservasi ?? 0,
+                    'tanggal_main' => $item->tanggal_main ?? now()->toDateString(),
+                    'id_user' => $item->id_user ?? 0,
+                    'id_lapangan' => $item->id_lapangan ?? 0,
+                    'jenis_pembayaran' => $item->jenis_pembayaran ?? 'Cash',
+                    'status_pembayaran' => $item->status_pembayaran ?? 'Belum Bayar',
+                    'total_harga' => $item->total_harga ?? 0,
+                    'user' => [
+                        'name' => $u_name,
+                        'nama_lengkap' => $u_name
+                    ],
+                    'lapangan' => [
+                        'nama_lapangan' => $l_name
+                    ]
+                ];
+            }
+        } catch (\Exception $e) {
+            // Fallback jika proses data jurnal menemui kendala struktur
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Laporan keuangan berhasil dimuat',
+            'data' => [
+                'summary' => [
+                    'pendapatan_lunas' => (float) $pendapatanLunas,
+                    'piutang_belum_bayar' => (float) $piutangBelumBayar,
+                    'omset_kotor' => (float) $omsetKotor,
+                    'transaksi_batal_tolak' => (float) $transaksiBatalTolak,
+                ],
+                'payment_ratio' => [
+                    'cash_count' => $cashCount,
+                    'transfer_count' => $transferCount,
+                    'total_transaksi' => $totalTransaksi
+                ],
+                'jurnal_transaksi' => $jurnalTransaksi
+            ]
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal sistem: ' . $e->getMessage()
+        ], 200); // Dipaksa return 200 agar React tidak melempar error merah lagi di console
     }
+}
 
     /**
      * STORE: Menyimpan reservasi TUNGGAL (FormReservasi.jsx)

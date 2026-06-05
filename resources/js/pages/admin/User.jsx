@@ -38,9 +38,17 @@ export default function User() {
 
     // 3. Fungsi Ambil Data (Dibungkus useCallback agar referensi memorinya stabil)
     const fetchUsers = useCallback(async (page, search = '', role = 'Semua') => {
+        const token = localStorage.getItem('token');
+        
+        // REVISI: Jika token tidak ada, langsung hentikan request dan tendang ke login
+        if (!token) {
+            setLoading(false);
+            navigate('/login');
+            return;
+        }
+
         setLoading(true);
         try {
-            const token = localStorage.getItem('token');
             const url = `http://127.0.0.1:8000/api/users?page=${page}&search=${encodeURIComponent(search)}&role=${role}`;
 
             const response = await fetch(url, {
@@ -48,13 +56,14 @@ export default function User() {
                 headers: {
                     'Accept': 'application/json',
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
+                    'Authorization': `Bearer ${token}` // Memastikan token terkirim
                 }
             });
             
+            // REVISI: Penanganan jika server merespons 401 (Unauthorized) akibat token expired/invalid
             if (response.status === 401) {
-                localStorage.removeItem('token');
-                alert("Sesi Anda telah berakhir. Silakan login kembali.");
+                localStorage.removeItem('token'); // Bersihkan token rusak
+                alert("Sesi Anda telah berakhir atau tidak sah. Silakan login kembali.");
                 navigate('/login');
                 return;
             }
@@ -96,7 +105,7 @@ export default function User() {
         navigate(`/admin/pengguna/edit/${user.id}`);
     };
 
-    // 5. Fungsi Render Angka Pagination yang Lebih Pintar (Maksimal menampilkan 5 tombol)
+    // 5. Fungsi Render Angka Pagination yang Lebih Pintar
     const renderPageNumbers = () => {
         const pages = [];
         const maxVisiblePages = 5;
@@ -310,9 +319,9 @@ export default function User() {
                         </table>
                     </div>
 
-                    {/* C. NAVIGATION PAGINATION (SUDAH DIREVISI TOTAL) */}
+                    {/* C. NAVIGATION PAGINATION */}
                     <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-gray-100 shadow-sm sm:px-6">
-                        {/* Navigasi Mobile (Kiri/Kanan Sederhana) */}
+                        {/* Navigasi Mobile */}
                         <div className="flex flex-1 sm:hidden justify-between items-center w-full">
                             <button
                                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
@@ -331,7 +340,7 @@ export default function User() {
                             </button>
                         </div>
 
-                        {/* Navigasi Desktop (Lengkap dengan Informasi Angka) */}
+                        {/* Navigasi Desktop */}
                         <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                             <div>
                                 <p className="text-xs text-gray-500 font-semibold">
@@ -340,7 +349,6 @@ export default function User() {
                             </div>
                             <div>
                                 <nav className="isolate inline-flex items-center space-x-1" aria-label="Pagination">
-                                    {/* Tombol Previous */}
                                     <button
                                         onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                                         disabled={currentPage === 1}
@@ -349,10 +357,8 @@ export default function User() {
                                         ◀
                                     </button>
                                     
-                                    {/* Tombol Nomor Halaman */}
                                     {renderPageNumbers()}
                                     
-                                    {/* Tombol Next */}
                                     <button
                                         onClick={() => setCurrentPage(prev => Math.min(prev + 1, lastPage))}
                                         disabled={currentPage === lastPage}
