@@ -1,347 +1,147 @@
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Menu } from "lucide-react";
+import MobileSidebar from "./MobileSidebar";
 
 export default function Navbar() {
+    const [scroll, setScroll] = useState(false);
+    const [open, setOpen] = useState(false);
 
-    const [isOpen, setIsOpen] = useState(false);
+    useEffect(() => {
+        const handleScroll = () => {
+            setScroll(window.scrollY > 30);
+        };
 
-    const location = useLocation();
-    const navigate = useNavigate();
+        window.addEventListener("scroll", handleScroll);
 
-    /* ========================= */
-    /* SCROLL FUNCTION */
-    /* ========================= */
+        return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
 
-    const scrollToSection = (id) => {
-
-        /* JIKA BUKAN DI HOME */
-        if (location.pathname !== "/") {
-
-            navigate("/");
-
-            setTimeout(() => {
-
-                const section = document.getElementById(id);
-
-                if (section) {
-
-                    section.scrollIntoView({
-                        behavior: "smooth"
-                    });
-
-                }
-
-            }, 200);
-
-        }
-
-        /* JIKA SUDAH DI HOME */
-        else {
-
-            const section = document.getElementById(id);
-
-            if (section) {
-
-                section.scrollIntoView({
-                    behavior: "smooth"
-                });
-
-            }
-
-        }
-
-        setIsOpen(false);
-    };
+    const menu = [
+        {
+            name: "Beranda",
+            href: "#hero",
+        },
+        {
+            name: "Reservasi",
+            href: "#reservasi",
+        },
+        {
+            name: "Jadwal",
+            href: "#jadwal",
+        },
+        {
+            name: "Kontak",
+            href: "#kontak",
+        },
+    ];
 
     return (
         <>
-
-            {/* ========================= */}
-            {/* NAVBAR */}
-            {/* ========================= */}
-
-            <nav
-                className="
-                    fixed
-                    top-0
-                    left-0
-                    w-full
-                    h-20
-                    bg-[#00805A]/90
-                    flex
-                    items-center
-                    justify-between
-                    pl-6
-                    md:pl-12
-                    rounded-b-[30px]
-                    z-50
-                    shadow-lg
-                    backdrop-blur-md
-                "
+            <header
+                className={`fixed top-0 left-0 w-full z-50 transition-all duration-500 
+                ${
+                    scroll
+                        ? "bg-green-900/85 backdrop-blur-xl shadow-xl py-3"
+                        : "bg-transparent py-5"
+                } 
+                ${
+                    open 
+                        ? "-translate-y-full opacity-0 pointer-events-none" 
+                        : "translate-y-0 opacity-100"
+                }`}
             >
+                <div className="max-w-7xl mx-auto px-6">
 
-                {/* ========================= */}
-                {/* LOGO */}
-                {/* ========================= */}
+                    <div className="flex items-center justify-between">
 
-                <div className="flex items-center">
+                        {/* Logo */}
 
-                    <img
-                        src="/assets/logo/garuda.png"
-                        alt="Logo Garuda"
-                        className="
-                            h-12
-                            md:h-14
-                            object-contain
-                        "
-                    />
+                        <a
+                            href="#hero"
+                            className="flex items-center gap-3"
+                        >
+                            <img
+                                src="/assets/logo/garuda.png"
+                                alt="logo"
+                                className="w-14 transition duration-300 hover:scale-110"
+                            />
 
-                </div>
+                            <div className="hidden md:block">
 
-                {/* ========================= */}
-                {/* DESKTOP MENU */}
-                {/* ========================= */}
+                                <h1 className="text-white font-bold text-lg">
 
-                <div
-                    className="
-                        hidden
-                        md:flex
-                        items-center
-                        h-full
-                    "
-                >
+                                    GOR GARUDA 99
 
-                    {/* MENU */}
-                    <div
-                        className="
-                            flex
-                            items-center
-                            gap-10
-                            text-white
-                            px-10
-                            font-medium
-                        "
-                    >
+                                </h1>
+
+                                <p className="text-green-200 text-sm">
+
+                                    Booking Badminton
+
+                                </p>
+
+                            </div>
+
+                        </a>
+
+                        {/* Desktop Menu */}
+
+                        <nav className="hidden lg:flex items-center gap-10">
+
+                            {menu.map((item) => (
+                                <a
+                                    key={item.name}
+                                    href={item.href}
+                                    className="relative text-white font-semibold group"
+                                >
+                                    {item.name}
+
+                                    <span className="absolute left-0 -bottom-2 h-[2px] w-0 bg-yellow-400 transition-all duration-300 group-hover:w-full"></span>
+                                </a>
+                            ))}
+
+                        </nav>
+
+                        {/* Login */}
+
+                        <div className="hidden lg:block">
+
+                            <button
+                                className="
+                                bg-yellow-400
+                                hover:bg-yellow-300
+                                px-7
+                                py-3
+                                rounded-full
+                                font-bold
+                                text-green-900
+                                transition
+                                duration-300
+                                hover:scale-105
+                                shadow-lg
+                                "
+                            >
+                                <a href="./login">Masuk</a>
+                            </button>
+
+                        </div>
+
+                        {/* Mobile */}
 
                         <button
-                            onClick={() => scrollToSection("beranda")}
-                            className="
-                                hover:text-yellow-300
-                                transition
-                            "
+                            onClick={() => setOpen(true)}
+                            className="lg:hidden text-white"
                         >
-                            BERANDA
-                        </button>
-
-                        <button
-                            onClick={() => scrollToSection("reservasi")}
-                            className="
-                                hover:text-yellow-300
-                                transition
-                            "
-                        >
-                            RESERVASI
-                        </button>
-
-                        <button
-                            onClick={() => scrollToSection("jadwal")}
-                            className="
-                                hover:text-yellow-300
-                                transition
-                            "
-                        >
-                            JADWAL
-                        </button>
-
-                        <button
-                            onClick={() => scrollToSection("kontak")}
-                            className="
-                                hover:text-yellow-300
-                                transition
-                            "
-                        >
-                            KONTAK
+                            <Menu size={32} />
                         </button>
 
                     </div>
 
-                    {/* LOGIN BUTTON */}
-                    <Link
-                        to="/login"
-                        className="
-                            bg-[#06543D]
-                            h-full
-                            px-14
-                            flex
-                            items-center
-                            justify-center
-                            text-yellow-300
-                            font-semibold
-                            rounded-bl-[30px]
-                            rounded-br-[30px]
-                            hover:bg-[#054332]
-                            transition
-                        "
-                    >
-                        MASUK
-                    </Link>
-
                 </div>
 
-                {/* ========================= */}
-                {/* MOBILE BUTTON */}
-                {/* ========================= */}
+            </header>
 
-                <button
-                    onClick={() => setIsOpen(!isOpen)}
-                    className="
-                        md:hidden
-                        text-white
-                        pr-6
-                    "
-                >
-
-                    {
-                        isOpen
-                            ? <X size={32} />
-                            : <Menu size={32} />
-                    }
-
-                </button>
-
-            </nav>
-
-            {/* ========================= */}
-            {/* MOBILE SIDEBAR */}
-            {/* ========================= */}
-
-            <div
-                className={`
-                    fixed
-                    top-0
-                    right-0
-                    w-[260px]
-                    h-screen
-                    bg-[#06543D]
-                    z-[999]
-                    transform
-                    transition-transform
-                    duration-300
-                    md:hidden
-                    ${isOpen ? "translate-x-0" : "translate-x-full"}
-                `}
-            >
-
-                {/* CLOSE BUTTON */}
-                <div className="flex justify-end p-6">
-
-                    <button
-                        onClick={() => setIsOpen(false)}
-                        className="text-white"
-                    >
-                        <X size={32} />
-                    </button>
-
-                </div>
-
-                {/* MOBILE MENU */}
-                <div
-                    className="
-                        flex
-                        flex-col
-                        gap-8
-                        px-8
-                        mt-10
-                        text-white
-                        text-lg
-                        font-medium
-                    "
-                >
-
-                    <button
-                        onClick={() => scrollToSection("beranda")}
-                        className="
-                            hover:text-yellow-300
-                            transition
-                            text-left
-                        "
-                    >
-                        BERANDA
-                    </button>
-
-                    <button
-                        onClick={() => scrollToSection("reservasi")}
-                        className="
-                            hover:text-yellow-300
-                            transition
-                            text-left
-                        "
-                    >
-                        RESERVASI
-                    </button>
-
-                    <button
-                        onClick={() => scrollToSection("jadwal")}
-                        className="
-                            hover:text-yellow-300
-                            transition
-                            text-left
-                        "
-                    >
-                        JADWAL
-                    </button>
-
-                    <button
-                        onClick={() => scrollToSection("kontak")}
-                        className="
-                            hover:text-yellow-300
-                            transition
-                            text-left
-                        "
-                    >
-                        KONTAK
-                    </button>
-
-                    {/* LOGIN BUTTON MOBILE */}
-                    <Link
-                        to="/login"
-                        onClick={() => setIsOpen(false)}
-                        className="
-                            bg-[#00805A]
-                            py-4
-                            rounded-2xl
-                            text-center
-                            text-yellow-300
-                            font-semibold
-                            mt-6
-                        "
-                    >
-                        MASUK
-                    </Link>
-
-                </div>
-
-            </div>
-
-            {/* ========================= */}
-            {/* OVERLAY */}
-            {/* ========================= */}
-
-            {
-                isOpen &&
-                <div
-                    onClick={() => setIsOpen(false)}
-                    className="
-                        fixed
-                        inset-0
-                        bg-black/50
-                        z-[998]
-                        md:hidden
-                    "
-                ></div>
-            }
-
+            <MobileSidebar open={open} setOpen={setOpen} />
         </>
     );
 }

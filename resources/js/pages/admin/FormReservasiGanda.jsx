@@ -314,20 +314,30 @@ export default function FormReservasiGanda() {
                     <h3 className="text-xs font-bold uppercase text-amber-600 tracking-wider">🏸 Atur Slot Lapangan</h3>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div className="col-span-2 sm:col-span-1">
-                            <label className="block text-[10px] font-bold text-gray-400 mb-0.5 uppercase">Pilih Lapangan</label>
-                            <select 
-                                value={currentFormat.lapangan}
-                                onChange={(e) => setCurrentFormat({ ...currentFormat, lapangan: e.target.value })}
-                                className="w-full p-2 border border-gray-200 bg-gray-50/50 rounded-lg text-xs outline-none focus:border-[#053E2E] font-medium"
-                            >
-                                <option value="">-- Pilih --</option>
-                                {dbLapangan.map((lap) => (
-                                    <option key={lap.id_lapangan || lap.id} value={lap.nama_lapangan}>
-                                        {lap.nama_lapangan} (Rp {Number(lap.harga_per_jam).toLocaleString('id-ID')}/jam)
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+    <label className="block text-[10px] font-bold text-gray-400 mb-0.5 uppercase">Pilih Lapangan</label>
+    <select 
+        value={currentFormat.lapangan}
+        onChange={(e) => setCurrentFormat({ ...currentFormat, lapangan: e.target.value })}
+        className="w-full p-2 border border-gray-200 bg-gray-50/50 rounded-lg text-xs outline-none focus:border-[#053E2E] font-medium"
+    >
+        <option value="">-- Pilih --</option>
+        {dbLapangan.map((lap) => {
+            // Cek apakah status lapangan bernilai Perbaikan atau Maintenance
+            const isPerbaikan = lap.status === 'Perbaikan' || lap.status === 'Maintenance';
+
+            return (
+                <option 
+                    key={lap.id_lapangan || lap.id} 
+                    value={lap.nama_lapangan}
+                    disabled={isPerbaikan} // Menonaktifkan pilihan jika true
+                >
+                    {lap.nama_lapangan} (Rp {Number(lap.harga_per_jam).toLocaleString('id-ID')}/jam) 
+                    {isPerbaikan ? ' ⚠️ (Sedang Perbaikan)' : ''}
+                </option>
+            );
+        })}
+    </select>
+</div>
                         <div>
                             <label className="block text-[10px] font-bold text-gray-400 mb-0.5 uppercase">Tanggal</label>
                             <input 
@@ -420,6 +430,7 @@ export default function FormReservasiGanda() {
                                     <option value="Transfer">🏦 Transfer</option>
                                     <option value="Cash">💵 Cash</option>
                                 </select>
+                                
                             </div>
                         </div>
                     </div>

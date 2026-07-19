@@ -377,22 +377,33 @@ export default function FormReservasi() {
                     </div>
 
                     {/* Pilih Lapangan */}
-                    <div>
-                        <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1 tracking-wide">Pilih Lapangan</label>
-                        <select 
-                            required
-                            value={formData.lapangan}
-                            onChange={(e) => setFormData({ ...formData, lapangan: e.target.value })}
-                            className="w-full p-2.5 border border-gray-200 bg-white rounded-xl text-xs sm:text-sm focus:border-[#053E2E] outline-none font-bold text-gray-700 transition-all"
-                        >
-                            <option value="">-- Pilih Lapangan --</option>
-                            {dbLapangan.map((lap) => (
-                                <option key={lap.id_lapangan} value={lap.id_lapangan.toString()}>
-                                    {lap.nama_lapangan} 
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                   {/* Pilih Lapangan */}
+<div>
+    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1 tracking-wide">Pilih Lapangan</label>
+    <select 
+        required
+        value={formData.lapangan}
+        onChange={(e) => setFormData({ ...formData, lapangan: e.target.value })}
+        className="w-full p-2.5 border border-gray-200 bg-white rounded-xl text-xs sm:text-sm focus:border-[#053E2E] outline-none font-bold text-gray-700 transition-all"
+    >
+        <option value="">-- Pilih Lapangan --</option>
+        {dbLapangan.map((lap) => {
+            // Cek apakah status lapangan adalah perbaikan / maintenance
+            // (Sesuaikan nilai string 'Perbaikan' dengan yang ada di database Anda)
+            const isPerbaikan = lap.status === 'Perbaikan';
+
+            return (
+                <option 
+                    key={lap.id_lapangan} 
+                    value={lap.id_lapangan.toString()}
+                    disabled={isPerbaikan} // Menonaktifkan pilihan jika true
+                >
+                    {lap.nama_lapangan} {isPerbaikan ? '⚠️ (Sedang Perbaikan)' : ''}
+                </option>
+            );
+        })}
+    </select>
+</div>
 
                     {/* Tanggal Main */}
                     <div>

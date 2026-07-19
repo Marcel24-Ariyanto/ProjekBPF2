@@ -13,7 +13,7 @@ export default function EditPengguna() {
         no_hp: '',
         alamat: '',
         role: 'pelanggan',
-        password: '' // Kosongkan jika tidak ingin mengubah password
+        password: '' // Kosongkan jika tidak ingin mengubah passwordss
     });
 
     const [loading, setLoading] = useState(true);

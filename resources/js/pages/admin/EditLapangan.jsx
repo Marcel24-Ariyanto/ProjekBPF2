@@ -211,9 +211,8 @@ export default function EditLapangan() {
                             onChange={handleChange}
                             className="w-full p-2.5 border border-gray-200 bg-gray-50/50 rounded-lg text-xs font-bold text-gray-700 outline-none focus:border-[#053E2E]"
                         >
-                            <option value="Aktif">🟢 Aktif / Tersedia</option>
-                            <option value="Perbaikan">🛠️ Perbaikan / Maintenance</option>
-                            <option value="Non-Aktif">🔴 Non-Aktif</option>
+                            <option value="Tersedia">Tersedia</option>
+                            <option value="Perbaikan">Perbaikan</option>
                         </select>
                     </div>
 
@@ -233,11 +232,7 @@ export default function EditLapangan() {
                             disabled={loading}
                             className="bg-[#053E2E] text-white hover:bg-[#03291F] px-6 py-2.5 rounded-xl text-xs font-black tracking-wide shadow-sm transition-all text-center disabled:opacity-50 flex items-center gap-1.5"
                         >
-                            {loading ? (
-                                <>🔄 Memperbarui...</>
-                            ) : (
-                                <>💾 Perbarui Data Lapangan</>
-                            )}
+                            Edit Data
                         </button>
                     </div>
 

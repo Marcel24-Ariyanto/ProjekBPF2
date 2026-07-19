@@ -1,3 +1,4 @@
+import { BiCalendar, BiTimeFive, BiWallet, BiBell } from "react-icons/bi";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StatCard from '../../components/admin/StatCard';
@@ -86,32 +87,33 @@ export default function Dashboard() {
             </div>
 
             {/* GRID BLOK KARTU UTAMA */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
-                <StatCard 
-                    title="Total Reservasi Hari Ini" 
-                    value={loading ? "..." : `${dashboardData.stats.total_reservasi_hari_ini} Reservasi`} 
-                    icon="📅" 
-                    iconBg="bg-green-50 text-green-600"
-                />
-                <StatCard 
-                    title="Total Jam Reservasi Hari Ini" 
-                    value={loading ? "..." : `${dashboardData.stats.total_jam_hari_ini} Jam`} 
-                    icon="🕒" 
-                    iconBg="bg-blue-50 text-blue-600"
-                />
-                <StatCard 
-                    title="Total Uang Masuk Hari Ini" 
-                    value={loading ? "..." : formatRupiah(dashboardData.stats.total_uang_hari_ini)} 
-                    icon="💵" 
-                    iconBg="bg-emerald-50 text-emerald-600"
-                />
-                <StatCard 
-                    title="Pesanan Pending" 
-                    value={loading ? "..." : `${dashboardData.stats.pesanan_pending} Pesanan`} 
-                    icon="🔔" 
-                    iconBg="bg-amber-50 text-amber-500"
-                />
-            </div>
+            {/* GRID BLOK KARTU UTAMA */}
+<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
+  <StatCard
+    title="Total Reservasi Hari Ini"
+    value={loading ? "..." : `${dashboardData.stats.total_reservasi_hari_ini} Reservasi`}
+    icon={<BiCalendar size={24} />}
+    iconBg="bg-green-50 text-green-600"
+  />
+  <StatCard
+    title="Total Jam Reservasi Hari Ini"
+    value={loading ? "..." : `${dashboardData.stats.total_jam_hari_ini} Jam`}
+    icon={<BiTimeFive size={24} />}
+    iconBg="bg-blue-50 text-blue-600"
+  />
+  <StatCard
+    title="Total Uang Masuk Hari Ini"
+    value={loading ? "..." : formatRupiah(dashboardData.stats.total_uang_hari_ini)}
+    icon={<BiWallet size={24} />}
+    iconBg="bg-emerald-50 text-emerald-600"
+  />
+  <StatCard
+    title="Pesanan Pending"
+    value={loading ? "..." : `${dashboardData.stats.pesanan_pending} Pesanan`}
+    icon={<BiBell size={24} />}
+    iconBg="bg-amber-50 text-amber-500"
+  />
+</div>
 
             {/* SEKSI GRAFIK & DIAGRAM DONUT */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">

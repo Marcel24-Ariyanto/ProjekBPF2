@@ -46,6 +46,8 @@ export default function LoginForm() {
                 // 2. Tendang ke halaman dashboard/admin sesuai role
                 if (result.user.role === 'admin') {
                     navigate('/admin/dashboard'); 
+                } else if (result.user.role === 'pelanggan') {
+                    navigate('/pelanggan/dashboard'); // ✅ Sekarang diarahkan ke dashboard pelanggan
                 } else {
                     navigate('/'); // Pelanggan dialihkan ke landing page utama GOR
                 }

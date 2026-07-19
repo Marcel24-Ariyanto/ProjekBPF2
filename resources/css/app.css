@@ -9,5 +9,18 @@ body,
     margin: 0;
     padding: 0;
     overflow-x: hidden;
+    scroll-behavior: smooth;
+    /* Buka file index.css / global.css Anda dan tempel di bagian paling bawah */
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none; /* Untuk Chrome, Safari, dan Opera */
 }
-```
+.no-scrollbar {
+    -ms-overflow-style: none;  /* Untuk IE dan Edge */
+    scrollbar-width: none;  /* Untuk Firefox */
+}
+}
+@plugin "daisyui" {
+    themes: light --default, dark --prefersdark, cupcake, sunset;
+}
+

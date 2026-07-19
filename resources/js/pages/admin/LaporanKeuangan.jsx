@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 // ==========================================
 function FinancialStatCard({ title, value, subtext, icon, iconBg, textColor = "text-gray-800" }) {
     return (
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between h-full">
             <div className="min-w-0">
                 <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{title}</p>
                 <h3 className={`text-xl md:text-2xl font-black mt-1 truncate ${textColor}`}>{value}</h3>
@@ -23,7 +23,6 @@ function FinancialStatCard({ title, value, subtext, icon, iconBg, textColor = "t
 // 2. KOMPONEN: JenisPembayaranChart (Analisis Transfer vs Cash)
 // ==========================================
 function JenisPembayaranChart({ data, loading }) {
-    // Menghitung rasio jenis_pembayaran murni dari database: Cash dan Transfer
     const total = data?.total_transaksi || 0;
     const cashCount = data?.cash_count || 0;
     const transferCount = data?.transfer_count || 0;
@@ -31,7 +30,6 @@ function JenisPembayaranChart({ data, loading }) {
     const pctCash = total > 0 ? Math.round((cashCount / total) * 100) : 0;
     const pctTransfer = total > 0 ? Math.round((transferCount / total) * 100) : 0;
 
-    // Menghasilkan grafik lingkaran donut berbasis css conic-gradient
     const dynamicGradient = {
         background: total > 0 
             ? `conic-gradient(#10B981 0% ${pctCash}%, #3B82F6 ${pctCash}% 100%)`
@@ -45,23 +43,33 @@ function JenisPembayaranChart({ data, loading }) {
                 <p className="text-xs text-gray-400 mt-0.5">Proporsi penggunaan Cash vs Transfer</p>
             </div>
             
-            <div className="flex items-center justify-around gap-4 flex-1 mt-4">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 flex-1 mt-4">
+                {/* Lingkaran Donut Chart */}
                 <div 
-                    className="w-28 h-28 rounded-full flex items-center justify-center shrink-0 shadow-inner relative"
+                    className="w-24 h-24 rounded-full flex items-center justify-center shrink-0 shadow-xs relative"
                     style={dynamicGradient}
                 >
-                    <div className="w-18 h-18 bg-white rounded-full flex flex-col items-center justify-center shadow-md p-4">
+                    <div className="w-16 h-16 bg-white rounded-full flex flex-col items-center justify-center shadow-xs">
                         <span className="text-lg font-black text-gray-800">{loading ? '...' : total}</span>
-                        <span className="text-[8px] text-gray-400 font-bold uppercase">Item</span>
+                        <span className="text-[8px] text-gray-400 font-bold uppercase tracking-wider">Total</span>
                     </div>
                 </div>
 
-                <div className="space-y-2 text-xs font-semibold text-gray-600">
-                    <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded bg-emerald-500"/> Cash ({pctCash}%)
+                {/* Indikator Data */}
+                <div className="space-y-2 text-xs font-bold text-gray-600 w-full sm:w-auto flex-1">
+                    <div className="flex items-center justify-between gap-2 bg-emerald-50/50 px-3 py-1.5 rounded-xl border border-emerald-100/50">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="w-2.5 h-2.5 rounded bg-emerald-500 shrink-0"/>
+                            <span className="text-gray-500 truncate">Cash</span>
+                        </div>
+                        <span className="text-emerald-600 font-black">{pctCash}%</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 rounded bg-blue-500"/> Transfer ({pctTransfer}%)
+                    <div className="flex items-center justify-between gap-2 bg-blue-50/50 px-3 py-1.5 rounded-xl border border-blue-100/50">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="w-2.5 h-2.5 rounded bg-blue-500 shrink-0"/>
+                            <span className="text-gray-500 truncate">Transfer</span>
+                        </div>
+                        <span className="text-blue-600 font-black">{pctTransfer}%</span>
                     </div>
                 </div>
             </div>
@@ -115,11 +123,10 @@ function FinancialTable({ data, loading }) {
                                 <tr key={row.id_reservasi} className="hover:bg-gray-50/50 transition">
                                     <td className="p-4 text-xs font-mono text-gray-400">#RES-{row.id_reservasi}</td>
                                     <td className="p-4 text-xs">
-                                        {new Date(row.tanggal_main).toLocaleDateString('id-ID', {
+                                        {row.tanggal_main ? new Date(row.tanggal_main).toLocaleDateString('id-ID', {
                                             year: 'numeric', month: 'short', day: 'numeric'
-                                        })}
+                                        }) : "-"}
                                     </td>
-                                    {/* Jika Laravel menggunakan eager loading (relasi), panggil row.user.name, jika tidak panggil id_user */}
                                     <td className="p-4 text-gray-700 font-bold">
                                         {row.user?.name || row.user?.nama_lengkap || `ID User: ${row.id_user}`}
                                     </td>
@@ -141,7 +148,7 @@ function FinancialTable({ data, loading }) {
                                         </span>
                                     </td>
                                     <td className="p-4 text-right font-black text-gray-800">
-                                        Rp {Number(row.total_harga).toLocaleString('id-ID')}
+                                        Rp {Number(row.total_harga || 0).toLocaleString('id-ID')}
                                     </td>
                                 </tr>
                             ))
@@ -159,20 +166,19 @@ function FinancialTable({ data, loading }) {
 export default function FinancialReport() {
     const navigate = useNavigate();
     
-    // Penampung data murni agregasi model tabel reservasi Laravel
     const [reportData, setReportData] = useState({
         summary: {
-            pendapatan_lunas: 0,       // Diambil dari SUM(total_harga) WHERE status_pembayaran = 'Lunas'
-            piutang_belum_bayar: 0,    // Diambil dari SUM(total_harga) WHERE status_pembayaran = 'Belum Bayar'
-            omset_kotor: 0,            // Diambil dari SUM(total_harga) ALL STATUS
-            transaksi_batal_tolak: 0   // Diambil dari SUM(total_harga) WHERE status_reservasi IN ('Dibatalkan','Ditolak')
+            pendapatan_lunas: 0,
+            piutang_belum_bayar: 0,
+            omset_kotor: 0,
+            transaksi_batal_tolak: 0
         },
         payment_ratio: {
-            cash_count: 0,             // COUNT() WHERE jenis_pembayaran = 'Cash'
-            transfer_count: 0,         // COUNT() WHERE jenis_pembayaran = 'Transfer'
+            cash_count: 0,
+            transfer_count: 0,
             total_transaksi: 0
         },
-        jurnal_transaksi: []           // Mengambil seluruh baris data collection dari tabel reservasi
+        jurnal_transaksi: []
     });
     
     const [loading, setLoading] = useState(true);
@@ -180,6 +186,7 @@ export default function FinancialReport() {
 
     useEffect(() => {
         const fetchFinancialData = async () => {
+            setLoading(true);
             const token = localStorage.getItem('token');
             if (!token) {
                 navigate('/login');
@@ -187,7 +194,6 @@ export default function FinancialReport() {
             }
 
             try {
-                // Menghubungkan ke API controller finansial Anda
                 const response = await fetch(`http://127.0.0.1:8000/api/admin/financial-report?bulan=${filterBulan}`, {
                     method: 'GET',
                     headers: {
@@ -225,7 +231,7 @@ export default function FinancialReport() {
     };
 
     return (
-        <div className="p-2">
+        <div className="w-full">
             {/* Header Judul Komponen */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-gray-200 pb-5">
                 <div>
@@ -257,69 +263,51 @@ export default function FinancialReport() {
                 </div>
             </div>
 
-            {/* KARTU RINGKASAN SALDO BERBASIS ATRIBUT TABEL */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6">
+            {/* BARIS UTAMA STATISTIK (Sistem Grid 3 Kolom Seimbang) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                {/* Baris 1 - Kiri: Kas Masuk */}
                 <FinancialStatCard 
                     title="Kas Masuk (Lunas)" 
                     value={loading ? "..." : formatRupiah(reportData.summary.pendapatan_lunas)} 
-                    subtext="status_pembayaran: Lunas" 
+                    subtext="Uang kas masuk yang aman diterima"
                     icon="💵" 
                     iconBg="bg-green-50 text-green-600"
                     textColor="text-green-600"
                 />
+
+                {/* Baris 1 - Tengah: Piutang Dagang */}
                 <FinancialStatCard 
                     title="Piutang Dagang" 
                     value={loading ? "..." : formatRupiah(reportData.summary.piutang_belum_bayar)} 
-                    subtext="status_pembayaran: Belum Bayar" 
+                    subtext="Booking aktif yang belum dibayar"
                     icon="⏳" 
                     iconBg="bg-amber-50 text-amber-600"
                     textColor="text-amber-600"
                 />
+
+                {/* Baris 1 - Kanan: JenisPembayaranChart (Memakan 2 Baris ke Bawah) */}
+                <div className="md:col-span-2 lg:col-span-1 row-span-2">
+                    <JenisPembayaranChart data={reportData.payment_ratio} loading={loading} />
+                </div>
+
+                {/* Baris 2 - Kiri: Omset Akumulasi */}
                 <FinancialStatCard 
                     title="Omset Akumulasi" 
                     value={loading ? "..." : formatRupiah(reportData.summary.omset_kotor)} 
-                    subtext="Sum total_harga (Semua)" 
+                    subtext="Total seluruh nominal booking"
                     icon="📊" 
                     iconBg="bg-blue-50 text-blue-600"
                 />
+
+                {/* Baris 2 - Tengah: Potensi Rugi Void */}
                 <FinancialStatCard 
                     title="Potensi Rugi Void" 
                     value={loading ? "..." : formatRupiah(reportData.summary.transaksi_batal_tolak)} 
-                    subtext="status_reservasi: Batal/Ditolak" 
+                    subtext="Nominal dari booking batal/ditolak"
                     icon="📉" 
                     iconBg="bg-red-50 text-red-500"
                     textColor="text-red-500"
                 />
-            </div>
-
-            {/* GRAFIK & ATURAN METODE PEMBAYARAN */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                <div>
-                    <JenisPembayaranChart data={reportData.payment_ratio} loading={loading} />
-                </div>
-                <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
-                    <div>
-                        <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide">Pernyataan Validasi Atribut Database</h3>
-                        <p className="text-xs text-gray-400 mt-0.5">Sistem pelaporan ini dipetakan berdasarkan field asli migrasi Laravel:</p>
-                    </div>
-                    <div className="text-xs text-gray-600 grid grid-cols-1 sm:grid-cols-2 gap-3 my-4 font-medium">
-                        <div className="p-2.5 bg-gray-50 rounded-lg">
-                            <span className="font-bold text-gray-800">1. Konversi Nilai Uang:</span> Diambil murni dari kolom desimal data <code>total_harga</code>.
-                        </div>
-                        <div className="p-2.5 bg-gray-50 rounded-lg">
-                            <span className="font-bold text-gray-800">2. Validasi Arus Kas:</span> Memisahkan enum <code>jenis_pembayaran</code> antara 'Cash' & 'Transfer'.
-                        </div>
-                        <div className="p-2.5 bg-gray-50 rounded-lg">
-                            <span className="font-bold text-gray-800">3. Parameter Tanggal:</span> Filter pencatatan akuntansi merujuk pada kolom <code>tanggal_main</code>.
-                        </div>
-                        <div className="p-2.5 bg-gray-50 rounded-lg">
-                            <span className="font-bold text-gray-800">4. Relasi Kunci:</span> Menampilkan data transaksi yang diikat oleh indeks <code>id_user</code> & <code>id_lapangan</code>.
-                        </div>
-                    </div>
-                    <div className="border-t border-gray-100 pt-3 text-right">
-                        <span className="text-[10px] text-gray-400 font-mono">Status Integritas Sistem: Sinkron</span>
-                    </div>
-                </div>
             </div>
 
             {/* JURNAL BUKU BESAR */}

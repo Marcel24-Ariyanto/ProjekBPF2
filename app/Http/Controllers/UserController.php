@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Exception;
+use Illuminate\Validation\ValidationException;
 class UserController extends Controller
 {
     /**
@@ -232,7 +233,35 @@ class UserController extends Controller
             ], 500);
         }
     }
+    public function showProfil(Request $request)
+{
+    try {
+        // Mengambil data user yang sedang aktif berdasarkan token login
+        $user = $request->user();
 
+        // Antisipasi jika user tidak ditemukan/tidak sah
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pengguna tidak ditemukan atau sesi telah berakhir.'
+            ], 401);
+        }
+
+        // Mengembalikan data profil milik pengguna itu sendiri
+        return response()->json([
+            'success' => true,
+            'message' => 'Berhasil mengambil detail data profil Anda.',
+            'data'    => $user
+        ], 200);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Terjadi kesalahan pada server.',
+            'error'   => $e->getMessage()
+        ], 500);
+    }
+}
     /**
      * 2. SIMPAN PERUBAHAN DATA USER (Saat tombol "Simpan" di klik di React)
      */
@@ -303,7 +332,69 @@ class UserController extends Controller
             ], 500);
         }
     }
+    public function updateProfil(Request $request)
+{
+    try {
+        // 1. Ambil data user yang sedang login berdasarkan Token
+        $user = $request->user();
 
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pengguna tidak ditemukan atau sesi telah berakhir.'
+            ], 401);
+        }
+
+        // Ambil ID dari token aktif untuk pengecekan anti-duplicate (Abaikan ID sendiri)
+        $id = $user->id;
+
+        // 2. Validasi Data Masukan (Tanpa input 'role' demi keamanan)
+        $validatedData = $request->validate([
+            'nama_lengkap' => 'required|string|max:255',
+            'username'     => 'required|string|max:255|unique:users,username,' . $id,
+            'email'        => 'nullable|email|unique:users,email,' . $id,
+            'no_hp'        => 'nullable|string',
+            'alamat'       => 'nullable|string',
+            'password'     => 'nullable|string|min:6', 
+        ], [
+            'username.unique' => 'Username sudah digunakan oleh pengguna lain.',
+            'email.unique'    => 'Alamat email sudah terdaftar oleh pengguna lain.',
+            'password.min'    => 'Password minimal harus 6 karakter.',
+        ]);
+
+        // 3. Logika untuk Penggantian Password
+        if ($request->filled('password')) {
+            $validatedData['password'] = bcrypt($request->password);
+        } else {
+            unset($validatedData['password']); // Jangan update password jika kolom kosong
+        }
+
+        // 4. Eksekusi Update ke Database
+        $user->update($validatedData);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil Anda berhasil diperbarui.',
+            'data'    => $user
+        ], 200);
+
+    } catch (ValidationException $e) {
+        // Tangkap jika validasi unique/required gagal (Kirim 422 ke React)
+        return response()->json([
+            'success' => false,
+            'message' => 'Validasi gagal, data duplikat atau tidak sesuai.',
+            'errors'  => $e->errors()
+        ], 422);
+
+    } catch (\Exception $e) {
+        // Tangkap jika ada error sistem/database lainnya
+        return response()->json([
+            'success' => false,
+            'message' => 'Gagal memperbarui profil Anda.',
+            'error'   => $e->getMessage()
+        ], 500);
+    }
+}
     /**
      * Show the form for editing the specified resource.
      */

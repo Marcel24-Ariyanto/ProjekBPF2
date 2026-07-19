@@ -238,12 +238,10 @@ export default function FormLapangan() {
                             disabled={loading}
                             className="bg-[#053E2E] text-white hover:bg-[#03291F] px-6 py-2.5 rounded-xl text-xs font-black tracking-wide shadow-sm transition-all text-center disabled:opacity-50 flex items-center gap-1.5"
                         >
-                            {loading ? (
-                                <>🔄 Menyimpan...</>
-                            ) : (
-                                <>{isEditMode ? '💾 Perbarui Data' : '💾 Simpan Lapangan'}</>
-                            )}
+                            Simpan data
                         </button>
+                        
+                        
                     </div>
 
                 </form>
